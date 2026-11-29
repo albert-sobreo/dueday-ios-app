@@ -15,8 +15,17 @@ enum ReminderSettings {
     /// Whether an unpaid bill keeps reminding after its due date. On unless the person turns it off.
     static let overdueKey = "overdueReminders"
     static let overdueDefault = true
-    /// Days after the due date that an overdue reminder goes off.
-    static let overdueOffsets = [1, 3]
+    /// Days after the due date that an overdue reminder goes off: every day for the first week,
+    /// then less often, up to a month late.
+    static let overdueOffsets = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30]
+
+    /// Whether the app icon shows how many bills are overdue. On unless the person turns it off.
+    static let badgeKey = "overdueBadge"
+    static let badgeDefault = true
+
+    static var badgeEnabled: Bool {
+        UserDefaults.standard.object(forKey: badgeKey) as? Bool ?? badgeDefault
+    }
 
     static var overdueEnabled: Bool {
         UserDefaults.standard.object(forKey: overdueKey) as? Bool ?? overdueDefault
@@ -37,14 +46,29 @@ enum ReminderSettings {
 enum ReminderScheduler {
     static let billCategory = "BILL_REMINDER"
     static let markPaidAction = "MARK_PAID"
+    static let snoozeHourAction = "SNOOZE_HOUR"
+    static let snoozeTomorrowAction = "SNOOZE_TOMORROW"
     private static let limit = 60
 
     private static var center: UNUserNotificationCenter { .current() }
 
-    /// Registers the "Mark paid" button shown on bill reminders.
+    /// Registers the buttons shown on bill reminders: Mark paid, and two ways to be reminded again.
     static func registerCategories() {
-        let markPaid = UNNotificationAction(identifier: markPaidAction, title: "Mark paid", options: [])
-        let category = UNNotificationCategory(identifier: billCategory, actions: [markPaid], intentIdentifiers: [])
+        let markPaid = UNNotificationAction(
+            identifier: markPaidAction, title: String(localized: "Mark paid"), options: [],
+            icon: UNNotificationActionIcon(systemImageName: "checkmark.circle")
+        )
+        let snoozeHour = UNNotificationAction(
+            identifier: snoozeHourAction, title: String(localized: "Remind me in 1 hour"), options: [],
+            icon: UNNotificationActionIcon(systemImageName: "clock")
+        )
+        let snoozeTomorrow = UNNotificationAction(
+            identifier: snoozeTomorrowAction, title: String(localized: "Remind me tomorrow"), options: [],
+            icon: UNNotificationActionIcon(systemImageName: "sunrise")
+        )
+        let category = UNNotificationCategory(
+            identifier: billCategory, actions: [markPaid, snoozeHour, snoozeTomorrow], intentIdentifiers: []
+        )
         center.setNotificationCategories([category])
     }
 
@@ -80,6 +104,21 @@ enum ReminderScheduler {
 
         let profileCount = (try? context.fetchCount(FetchDescriptor<Profile>())) ?? 0
         let bills = (try? context.fetch(FetchDescriptor<Bill>())) ?? []
+
+        // Due dates of every unpaid bill, so each overdue reminder can set the app icon's count
+        // to how many will be overdue when it goes off.
+        let unpaidDueDays = bills.filter { !$0.isArchived }
+            .flatMap { $0.instances ?? [] }
+            .filter { !$0.isPaid }
+            .map { calendar.startOfDay(for: $0.dueDate) }
+        let showBadge = ReminderSettings.badgeEnabled
+        func overdueCount(on date: Date) -> Int {
+            let day = calendar.startOfDay(for: date)
+            return unpaidDueDays.filter { $0 < day }.count
+        }
+        try? await center.setBadgeCount(showBadge ? overdueCount(on: now) : 0)
+
+        let snoozes = Snoozes.active(now: now)
 
         for bill in bills where !bill.isArchived {
             let prefix = profileCount > 1 ? (bill.profile.map { "\($0.name) · " } ?? "") : ""
@@ -117,11 +156,31 @@ enum ReminderScheduler {
                         content.sound = .default
                         content.categoryIdentifier = billCategory
                         content.userInfo = ["instanceID": instance.id.uuidString]
+                        if showBadge { content.badge = NSNumber(value: overdueCount(on: fireDate)) }
                         pending.append((fireDate, request(
                             id: "overdue-\(instance.id.uuidString)-\(offset)", content: content, date: fireDate, calendar: calendar
                         )))
                     }
                 }
+            }
+
+            // Reminders the person asked for again with a snooze button.
+            for instance in bill.instances ?? [] where !instance.isPaid {
+                guard let fireDate = snoozes[instance.id] else { continue }
+                let content = UNMutableNotificationContent()
+                content.title = prefix + bill.name
+                let late = instance.daysOverdue(now: fireDate, calendar: calendar)
+                content.body = late > 0
+                    ? overdueBody(for: instance, daysLate: late)
+                    : body(for: instance, daysBefore: max(calendar.dateComponents(
+                        [.day], from: calendar.startOfDay(for: fireDate), to: calendar.startOfDay(for: instance.dueDate)
+                    ).day ?? 0, 0))
+                content.sound = .default
+                content.categoryIdentifier = billCategory
+                content.userInfo = ["instanceID": instance.id.uuidString]
+                pending.append((fireDate, request(
+                    id: "snooze-\(instance.id.uuidString)", content: content, date: fireDate, calendar: calendar
+                )))
             }
 
             // Reminders before a variable account's usual due day while that month's bill is still
@@ -198,10 +257,13 @@ enum ReminderScheduler {
         return parts.joined(separator: " · ")
     }
 
-    private static func overdueBody(for instance: BillInstance, daysLate: Int) -> String {
+    static func overdueBody(for instance: BillInstance, daysLate: Int) -> String {
         let late = daysLate == 1 ? "Overdue by 1 day" : "Overdue by \(daysLate) days"
-        if let amount = instance.amount { return "\(late) · \(amount.currencyString)" }
-        return late
+        var parts = [late]
+        if let amount = instance.amount { parts.append(amount.currencyString) }
+        // After the first few days, say plainly that it still needs paying.
+        if daysLate >= 3 { parts.append(String(localized: "Still unpaid")) }
+        return parts.joined(separator: " · ")
     }
 
     /// The day after the last scheduled reminder, at the usual reminder time.
@@ -270,11 +332,27 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard response.actionIdentifier == ReminderScheduler.markPaidAction,
-              let idString = response.notification.request.content.userInfo["instanceID"] as? String,
+        guard let idString = response.notification.request.content.userInfo["instanceID"] as? String,
               let id = UUID(uuidString: idString)
         else { return }
-        await markPaid(instanceID: id)
+        switch response.actionIdentifier {
+        case ReminderScheduler.markPaidAction:
+            await markPaid(instanceID: id)
+        case ReminderScheduler.snoozeHourAction:
+            await snooze(instanceID: id, until: Date.now.addingTimeInterval(60 * 60))
+        case ReminderScheduler.snoozeTomorrowAction:
+            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now) ?? .now
+            await snooze(instanceID: id, until: ReminderSettings.date(on: tomorrow))
+        default:
+            break
+        }
+    }
+
+    /// Remembers when to remind again, then rebuilds the reminders so it's included.
+    private func snooze(instanceID: UUID, until date: Date) async {
+        Snoozes.set(instanceID, until: date)
+        guard let context = container?.mainContext else { return }
+        await ReminderScheduler.reschedule(in: context)
     }
 
     /// Pays the bill with its known amount and usual method, then refreshes the reminders.
@@ -286,5 +364,35 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             try? context.save()
             await ReminderScheduler.reschedule(in: context)
         }
+    }
+}
+
+/// Reminders snoozed from a notification, by bill instance. They're kept in UserDefaults because
+/// every reschedule replaces all pending notifications and rebuilds them from here.
+enum Snoozes {
+    private static let key = "snoozedReminders"
+
+    static func set(_ instanceID: UUID, until date: Date) {
+        var all = stored()
+        all[instanceID.uuidString] = date.timeIntervalSince1970
+        UserDefaults.standard.set(all, forKey: key)
+    }
+
+    /// Snoozes still in the future. Ones that already went off are dropped.
+    static func active(now: Date = .now) -> [UUID: Date] {
+        var result: [UUID: Date] = [:]
+        var kept: [String: Double] = [:]
+        for (id, time) in stored() {
+            let date = Date(timeIntervalSince1970: time)
+            guard date > now, let uuid = UUID(uuidString: id) else { continue }
+            result[uuid] = date
+            kept[id] = time
+        }
+        UserDefaults.standard.set(kept, forKey: key)
+        return result
+    }
+
+    private static func stored() -> [String: Double] {
+        UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:]
     }
 }

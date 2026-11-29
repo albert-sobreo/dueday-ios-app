@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(CurrencySetting.storageKey) private var currencyCode = CurrencySetting.detectedCode
     @AppStorage(ReminderSettings.minutesKey) private var reminderMinutes = ReminderSettings.defaultMinutes
     @AppStorage(ReminderSettings.overdueKey) private var overdueReminders = ReminderSettings.overdueDefault
+    @AppStorage(ReminderSettings.badgeKey) private var overdueBadge = ReminderSettings.badgeDefault
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
     @State private var showingProfiles = false
@@ -177,6 +178,8 @@ struct SettingsView: View {
                 DatePicker("Remind me at", selection: reminderTime, displayedComponents: .hourAndMinute)
                 Toggle("Remind me when a bill is overdue", isOn: $overdueReminders)
                     .tint(Theme.toggleOn)
+                Toggle("Show overdue count on app icon", isOn: $overdueBadge)
+                    .tint(Theme.toggleOn)
 
                 if notificationsAllowed {
                     Label("Notifications are on", systemImage: "checkmark.circle.fill")
@@ -199,7 +202,7 @@ struct SettingsView: View {
             } header: {
                 Text("Reminders")
             } footer: {
-                Text("Each bill reminds you on the days set in its own settings, at this time. An unpaid bill reminds you again 1 and 3 days after its due date. Reminders have a Mark paid button.")
+                Text("Each bill reminds you on the days set in its own settings, at this time. An overdue bill reminds you every day for a week, then less often for up to a month, until it's paid. Reminders have Mark paid and snooze buttons.")
             }
 
             Section {
@@ -316,6 +319,9 @@ struct SettingsView: View {
             Task { await ReminderScheduler.reschedule(in: modelContext) }
         }
         .onChange(of: overdueReminders) {
+            Task { await ReminderScheduler.reschedule(in: modelContext) }
+        }
+        .onChange(of: overdueBadge) {
             Task { await ReminderScheduler.reschedule(in: modelContext) }
         }
         .sheet(isPresented: $showingProfiles) {
