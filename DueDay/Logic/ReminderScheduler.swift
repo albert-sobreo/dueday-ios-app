@@ -92,6 +92,9 @@ enum ReminderScheduler {
 
     /// Replaces all pending reminders with ones built from the current bills.
     static func reschedule(in context: ModelContext) async {
+        // The widgets show the same unpaid bills, so keep them in step, notifications or not.
+        WidgetRefresher.update(bills: (try? context.fetch(FetchDescriptor<Bill>())) ?? [])
+
         let status = await authorizationStatus()
         guard status == .authorized || status == .provisional || status == .ephemeral else {
             center.removeAllPendingNotificationRequests()

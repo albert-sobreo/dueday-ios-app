@@ -6,10 +6,39 @@
 	objectVersion = 90;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		D0E5A1000000000000000002 /* DueDayWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D0E5A1000000000000000001 /* DueDayWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D0E5A1000000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D0E5A1000000000000000006;
+			remoteInfo = DueDayWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D0E5A1000000000000000004 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D0E5A1000000000000000002 /* DueDayWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* DueDay.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DueDay.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		904806813098A7D8007CBD12 /* Tips.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Tips.storekit; sourceTree = "<group>"; };
 		904806863098AA6C007CBD12 /* DueDayTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DueDayTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0E5A1000000000000000001 /* DueDayWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DueDayWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -21,6 +50,16 @@
 		904806873098AA6C007CBD12 /* DueDayTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = DueDayTests;
+			sourceTree = "<group>";
+		};
+		D0E5A100000000000000000D /* DueDayWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DueDayWidgets;
+			sourceTree = "<group>";
+		};
+		D0E5A100000000000000000E /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -36,6 +75,11 @@
 			files = (
 			);
 		};
+		D0E5A1000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -44,6 +88,8 @@
 			children = (
 				904806813098A7D8007CBD12 /* Tips.storekit */,
 				000000000000000000000010 /* DueDay */,
+				D0E5A100000000000000000E /* Shared */,
+				D0E5A100000000000000000D /* DueDayWidgets */,
 				904806873098AA6C007CBD12 /* DueDayTests */,
 				000000000000000000000020 /* Products */,
 			);
@@ -54,6 +100,7 @@
 			children = (
 				000000000000000000000120 /* DueDay.app */,
 				904806863098AA6C007CBD12 /* DueDayTests.xctest */,
+				D0E5A1000000000000000001 /* DueDayWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,11 +115,16 @@
 				000000000000000120000000 /* Sources */,
 				000000000000000130000000 /* Frameworks */,
 				000000000000000140000000 /* Resources */,
+				D0E5A1000000000000000004 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
+			dependencies = (
+				D0E5A1000000000000000005 /* PBXTargetDependency */,
+			);
 			fileSystemSynchronizedGroups = (
 				000000000000000000000010 /* DueDay */,
+				D0E5A100000000000000000E /* Shared */,
 			);
 			name = DueDay;
 			productName = MyApp;
@@ -97,6 +149,27 @@
 			productReference = 904806863098AA6C007CBD12 /* DueDayTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		D0E5A1000000000000000006 /* DueDayWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0E5A100000000000000000A /* Build configuration list for PBXNativeTarget "DueDayWidgets" */;
+			buildPhases = (
+				D0E5A1000000000000000007 /* Sources */,
+				D0E5A1000000000000000008 /* Frameworks */,
+				D0E5A1000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D0E5A100000000000000000D /* DueDayWidgets */,
+				D0E5A100000000000000000E /* Shared */,
+			);
+			name = DueDayWidgets;
+			productName = DueDayWidgets;
+			productReference = D0E5A1000000000000000001 /* DueDayWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -111,6 +184,9 @@
 						CreatedOnToolsVersion = 26.3;
 					};
 					904806853098AA6C007CBD12 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					D0E5A1000000000000000006 = {
 						CreatedOnToolsVersion = 27.1;
 					};
 				};
@@ -131,6 +207,7 @@
 			targets = (
 				000000000000000100000000 /* DueDay */,
 				904806853098AA6C007CBD12 /* DueDayTests */,
+				D0E5A1000000000000000006 /* DueDayWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -142,6 +219,11 @@
 			);
 		};
 		904806843098AA6C007CBD12 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		D0E5A1000000000000000009 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -159,7 +241,20 @@
 			files = (
 			);
 		};
+		D0E5A1000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D0E5A1000000000000000005 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D0E5A1000000000000000006 /* DueDayWidgets */;
+			targetProxy = D0E5A1000000000000000003 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		000000000000000011000000 /* Debug configuration for PBXProject "DueDay" */ = {
@@ -442,6 +537,71 @@
 			};
 			name = Release;
 		};
+		D0E5A100000000000000000B /* Debug configuration for PBXNativeTarget "DueDayWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/DueDayWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 9L4W9TZH5H;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/DueDayWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = DueDay;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.albert.dueday.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D0E5A100000000000000000C /* Release configuration for PBXNativeTarget "DueDayWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/DueDayWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = 9L4W9TZH5H;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/DueDayWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = DueDay;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.albert.dueday.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -466,6 +626,14 @@
 			buildConfigurations = (
 				9048068B3098AA6C007CBD12 /* Debug configuration for PBXNativeTarget "DueDayTests" */,
 				9048068C3098AA6C007CBD12 /* Release configuration for PBXNativeTarget "DueDayTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D0E5A100000000000000000A /* Build configuration list for PBXNativeTarget "DueDayWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0E5A100000000000000000B /* Debug configuration for PBXNativeTarget "DueDayWidgets" */,
+				D0E5A100000000000000000C /* Release configuration for PBXNativeTarget "DueDayWidgets" */,
 			);
 			defaultConfigurationName = Release;
 		};

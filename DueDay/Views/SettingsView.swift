@@ -367,6 +367,10 @@ struct SettingsView: View {
         .onChange(of: overdueReminders) {
             Task { await ReminderScheduler.reschedule(in: modelContext) }
         }
+        .onChange(of: currencyCode) {
+            // Redraws the widgets with the new symbol.
+            Task { await ReminderScheduler.reschedule(in: modelContext) }
+        }
         .onChange(of: overdueBadge) {
             Task { await ReminderScheduler.reschedule(in: modelContext) }
         }
