@@ -20,6 +20,7 @@ enum BackgroundRefresh {
     static func run(container: ModelContainer = AppContainer.shared) async {
         schedule()
         let context = container.mainContext
+        SyncCleanup.run(in: context)
         InstanceGenerator.generateAll(in: context)
         try? context.save()
         await ReminderScheduler.reschedule(in: context)

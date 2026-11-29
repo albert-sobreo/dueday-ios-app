@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
 import UserNotifications
+import CloudKit
 
 struct SettingsView: View {
     @Query(sort: \Profile.sortOrder) private var profiles: [Profile]
@@ -21,6 +22,8 @@ struct SettingsView: View {
     @State private var importingBackup = false
     @State private var backupMessage: String?
     @AppStorage(AppLock.enabledKey) private var appLockEnabled = false
+    @AppStorage(SyncSettings.enabledKey) private var iCloudSync = SyncSettings.enabledDefault
+    @State private var iCloudAccount: CKAccountStatus?
     @State private var lockMessage: String?
 
     /// Turning the lock on or off asks for Face ID or the passcode first, so someone holding an
@@ -40,6 +43,32 @@ struct SettingsView: View {
                 }
             }
         )
+    }
+
+    /// One line under the sync switch: whether it's working, waiting for a relaunch, or needs iCloud.
+    private var syncStatus: (text: String, symbol: String, ok: Bool)? {
+        // Opening the database fills in the launch values read below.
+        _ = AppContainer.shared
+        if iCloudSync != AppContainer.syncRequestedAtLaunch {
+            // The switch changed since launch; it applies after reopening the app.
+            return iCloudSync
+                ? (String(localized: "Starts syncing the next time you open DueDay"), "arrow.clockwise.icloud", true)
+                : (String(localized: "Stops syncing the next time you open DueDay"), "icloud.slash", true)
+        }
+        guard iCloudSync else { return nil }
+        if !AppContainer.isSyncing {
+            return (String(localized: "Sync couldn't start. Your bills are still saved on this iPhone."), "exclamationmark.icloud", false)
+        }
+        switch iCloudAccount {
+        case .available?:
+            return (String(localized: "Syncing with iCloud"), "checkmark.icloud", true)
+        case .noAccount?:
+            return (String(localized: "Sign in to iCloud in the Settings app to sync"), "exclamationmark.icloud", false)
+        case .restricted?, .temporarilyUnavailable?:
+            return (String(localized: "iCloud isn't available right now"), "exclamationmark.icloud", false)
+        default:
+            return nil
+        }
     }
 
     /// Saves everything to a file the user can keep in iCloud Drive or send to themselves.
@@ -241,6 +270,20 @@ struct SettingsView: View {
                 Text("Asks for Face ID, Touch ID or your passcode each time you open DueDay. Siri and reminder buttons still work while it's locked.")
             }
 
+            Section {
+                Toggle("Sync with iCloud", isOn: $iCloudSync)
+                    .tint(Theme.toggleOn)
+                if let status = syncStatus {
+                    Label(status.text, systemImage: status.symbol)
+                        .font(.outfit(14))
+                        .foregroundStyle(status.ok ? Theme.paid : Theme.warning)
+                }
+            } header: {
+                Text("iCloud")
+            } footer: {
+                Text("Keeps your bills, payments and receipts the same on every iPhone and iPad signed in to your Apple Account. They're stored in your private iCloud, which only you can see. Turning this on or off takes effect the next time you open DueDay.")
+            }
+
             Section("Profiles") {
                 Button("Manage Profiles", systemImage: "person.2") { showingProfiles = true }
             }
@@ -251,14 +294,14 @@ struct SettingsView: View {
             } header: {
                 Text("Backup")
             } footer: {
-                Text("Your bills stay on this device, so save a backup file somewhere safe, such as iCloud Drive. Importing adds what's missing and never deletes or changes what you have.")
+                Text("Save a backup file somewhere safe, such as iCloud Drive, so you can bring your bills back even without sync. Importing adds what's missing and never deletes or changes what you have.")
             }
 
             SupportSection()
 
             Section("About") {
                 LabeledContent("Version", value: versionText)
-                Label("Your bills stay on this device. DueDay has no accounts and no server.", systemImage: "lock.shield")
+                Label("DueDay has no accounts and no server. Your bills stay on your devices and, with sync on, your private iCloud.", systemImage: "lock.shield")
                     .font(.outfit(14))
                     .foregroundStyle(Theme.mutedInk)
             }
@@ -315,6 +358,9 @@ struct SettingsView: View {
             Text(backupMessage ?? "")
         }
         .task { notificationStatus = await ReminderScheduler.authorizationStatus() }
+        .task(id: iCloudSync) {
+            iCloudAccount = try? await CKContainer(identifier: AppContainer.cloudContainerID).accountStatus()
+        }
         .onChange(of: reminderMinutes) {
             Task { await ReminderScheduler.reschedule(in: modelContext) }
         }
