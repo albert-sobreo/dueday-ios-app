@@ -96,6 +96,8 @@ struct BackupFile: Codable {
         var customMethodName: String?
         var referenceNumber: String?
         var note: String?
+        /// Missing from backups made before receipts existed.
+        var receipt: Data?
     }
 }
 
@@ -188,7 +190,7 @@ enum BackupManager {
                 id: payment.id, instanceID: instanceID, paidDate: payment.paidDate,
                 amountPaid: "\(payment.amountPaid)", method: payment.method,
                 customMethodName: payment.customMethodName, referenceNumber: payment.referenceNumber,
-                note: payment.note
+                note: payment.note, receipt: payment.receiptData
             )
         }
 
@@ -319,6 +321,7 @@ enum BackupManager {
             payment.customMethodName = record.customMethodName
             payment.referenceNumber = record.referenceNumber
             payment.note = record.note
+            payment.receiptData = record.receipt
             context.insert(payment)
             summary.paymentsAdded += 1
         }

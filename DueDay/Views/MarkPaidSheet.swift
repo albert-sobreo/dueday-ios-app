@@ -16,6 +16,7 @@ struct MarkPaidSheet: View {
     @State private var paidDate = Date()
     @State private var referenceNumber = ""
     @State private var keepAttachment = true
+    @State private var receiptData: Data?
     @State private var showingPaidOff = false
     /// Katherine: Expense Tracker is installed, so the payment can be logged there too.
     @State private var canLogInKatherine = false
@@ -50,7 +51,7 @@ struct MarkPaidSheet: View {
             primaryTitle: String(localized: "Confirm payment"),
             primaryEnabled: amount.map { $0 >= 0 } ?? false,
             onCancel: { dismiss() },
-            changeToken: [amountText, paidDate, referenceNumber, method?.title, keepAttachment] as [AnyHashable?],
+            changeToken: [amountText, paidDate, referenceNumber, method?.title, keepAttachment, receiptData] as [AnyHashable?],
             onPrimary: save
         ) {
             VStack(alignment: .leading, spacing: 20) {
@@ -104,6 +105,11 @@ struct MarkPaidSheet: View {
                         }
                         addMethodTile
                     }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Eyebrow("Receipt")
+                    ReceiptPickerRow(receiptData: $receiptData)
                 }
 
                 if canLogInKatherine {
@@ -203,13 +209,14 @@ struct MarkPaidSheet: View {
 
     private func save() {
         guard let amount else { return }
-        instance.markPaid(
+        let payment = instance.markPaid(
             amount: amount,
             method: method,
             date: paidDate,
             referenceNumber: referenceNumber.isEmpty ? nil : referenceNumber,
             in: modelContext
         )
+        payment.receiptData = receiptData
         if !keepAttachment { instance.attachment = nil }
         let link = canLogInKatherine && logInKatherine
             ? KatherineLink.url(

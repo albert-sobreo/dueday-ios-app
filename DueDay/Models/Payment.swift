@@ -12,6 +12,8 @@ final class Payment {
     var customMethodName: String?
     var referenceNumber: String?
     var note: String?
+    /// A photo of the payment confirmation, such as a GCash or Maya screenshot or a paper receipt.
+    @Attribute(.externalStorage) var receiptData: Data?
 
     init(instance: BillInstance?, paidDate: Date, amountPaid: Decimal, method: PaymentMethod?) {
         self.instance = instance

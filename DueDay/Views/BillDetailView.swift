@@ -13,6 +13,7 @@ struct BillDetailView: View {
     @State private var showingAddEntry = false
     @State private var instanceToPay: BillInstance?
     @State private var instanceToEdit: BillInstance?
+    @State private var paymentToView: BillInstance?
     @State private var scanUpdate: ScanUpdate?
     @State private var scannedNewBill: NewScan?
     @State private var instanceToDelete: BillInstance?
@@ -129,6 +130,7 @@ struct BillDetailView: View {
         }
         .sheet(isPresented: $showingAddEntry) { AddBillEntrySheet(bill: bill) }
         .sheet(item: $instanceToPay) { MarkPaidSheet(instance: $0) }
+        .sheet(item: $paymentToView) { PaymentDetailSheet(instance: $0) }
         .sheet(isPresented: $showingPayOff) { PayOffSheet(bill: bill) }
         .onDisappear {
             if deleteWhenClosed { modelContext.delete(bill) }
@@ -516,6 +518,8 @@ struct BillDetailView: View {
             let paid = bill.paidInstances
             ForEach(showingAllHistory ? paid : Array(paid.prefix(Self.historyPreviewCount))) { instance in
                 historyRow(instance)
+                    .onTapGesture { paymentToView = instance }
+                    .accessibilityAddTraits(.isButton)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if isVariable {
                             Button("Delete", systemImage: "trash", role: .destructive) { instanceToDelete = instance }
@@ -524,6 +528,7 @@ struct BillDetailView: View {
                             .tint(Theme.warning)
                     }
                     .contextMenu {
+                        Button("View Payment", systemImage: "doc.text.image") { paymentToView = instance }
                         Button("Undo Payment", systemImage: "arrow.uturn.backward") { undoPayment(instance) }
                         if isVariable {
                             Button("Delete This Bill", systemImage: "trash", role: .destructive) {
@@ -532,6 +537,7 @@ struct BillDetailView: View {
                         }
                     }
                     .accessibilityActions {
+                        Button("View payment") { paymentToView = instance }
                         Button("Undo payment") { undoPayment(instance) }
                         if isVariable {
                             Button("Delete this bill") { instanceToDelete = instance }
@@ -568,9 +574,15 @@ struct BillDetailView: View {
                 Text(instance.amount?.pesoString ?? "—")
                     .font(.outfit(16, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                Text(paidDetail(instance))
-                    .font(.outfit(13))
-                    .foregroundStyle(Theme.mutedInk)
+                HStack(spacing: 4) {
+                    if instance.latestPayment?.receiptData != nil {
+                        Image(systemName: "paperclip")
+                            .accessibilityLabel("Has receipt")
+                    }
+                    Text(paidDetail(instance))
+                }
+                .font(.outfit(13))
+                .foregroundStyle(Theme.mutedInk)
             }
             Spacer()
             let late = instance.wasPaidLate()
